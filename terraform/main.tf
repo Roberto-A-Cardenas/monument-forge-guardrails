@@ -52,25 +52,24 @@ resource "aws_s3_bucket_ownership_controls" "demo" {
   bucket = aws_s3_bucket.demo.id
 
   rule {
-    object_ownership = "BucketOwnerEnforced"
+    object_ownership = "BucketOwnerPreferred"
   }
 }
 
-resource "aws_s3_bucket_versioning" "demo" {
+resource "aws_s3_bucket_acl" "demo" {
   bucket = aws_s3_bucket.demo.id
+  acl    = "public-read"
 
-  versioning_configuration {
-    status = "Enabled"
-  }
+  depends_on = [aws_s3_bucket_ownership_controls.demo]
 }
 
 resource "aws_s3_bucket_public_access_block" "demo" {
   bucket = aws_s3_bucket.demo.id
 
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+  block_public_acls       = false
+  block_public_policy     = false
+  ignore_public_acls      = false
+  restrict_public_buckets = false
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "demo" {

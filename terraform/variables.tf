@@ -13,11 +13,11 @@ variable "aws_profile" {
 variable "db_instance_class" {
   description = "RDS instance class."
   type        = string
-  default     = "db.t4g.micro"
+  default     = "db.m5.xlarge"
 }
 
 variable "multi_az" {
   description = "Whether the RDS instance is Multi-AZ."
   type        = bool
-  default     = false
+  default     = true
 }
