@@ -1,0 +1,44 @@
+directory:
+  - terraform
+framework:
+  - terraform
+compact: true
+quiet: false
+download-external-modules: false
+
+# Skips below are deliberate scope decisions for a minimal demo repo, not a
+# way to neuter the intentional S3 misconfig (CKV_AWS_20 / CKV_AWS_21 / the
+# related public-access-block checks CKV_AWS_54-57 all still run and fail).
+skip-check:
+  # Conflicts directly with the demo workflow: deletion protection would
+  # block the fast `terraform destroy` right after recording the walkthrough.
+  - CKV_AWS_293
+
+  # Enhanced monitoring requires a dedicated IAM role for the RDS monitoring
+  # service - out of scope for a minimal demo with only S3/RDS/SG resources.
+  - CKV_AWS_118
+
+  # Performance Insights KMS encryption requires provisioning a dedicated KMS
+  # CMK - out of scope for a minimal demo.
+  - CKV_AWS_353
+
+  # S3 event notifications require a destination (SNS/SQS/Lambda) - out of
+  # scope for a minimal demo bucket.
+  - CKV2_AWS_62
+
+  # Cross-region replication requires a second bucket, region, and IAM role -
+  # out of scope for a minimal demo.
+  - CKV_AWS_144
+
+  # S3 access logging requires a separate dedicated logging-target bucket -
+  # out of scope for a minimal single-bucket demo.
+  - CKV_AWS_18
+
+  # VPC flow logs require a CloudWatch Log Group + IAM role - out of scope
+  # for a VPC that exists only to satisfy RDS Multi-AZ's subnet requirement.
+  - CKV2_AWS_11
+
+  # Multi-AZ is intentionally off in the compliant baseline to keep the demo
+  # cheap (~$14/month); the misconfigured PR branch turns Multi-AZ back on as
+  # part of the cost regression the Infracost policy is meant to catch.
+  - CKV_AWS_157

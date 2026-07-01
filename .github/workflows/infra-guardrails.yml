@@ -1,0 +1,74 @@
+name: Infra Guardrails
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+  actions: read
+
+jobs:
+  checkov:
+    name: Checkov (security)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkov scan
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform
+          framework: terraform
+          config_file: .checkov.yaml
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
+          soft_fail: false
+
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: results.sarif
+
+  infracost:
+    name: Infracost (cost)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Infracost
+        uses: infracost/actions/setup@v3
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+
+      - name: Generate Infracost cost estimate baseline
+        run: |
+          infracost breakdown --config-file .infracost/infracost.yml \
+                               --format json \
+                               --out-file /tmp/infracost-base.json
+
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+
+      - name: Generate Infracost diff
+        run: |
+          infracost diff --config-file .infracost/infracost.yml \
+                          --compare-to /tmp/infracost-base.json \
+                          --format json \
+                          --out-file /tmp/infracost.json
+
+      - name: Post Infracost comment and enforce budget policy
+        run: |
+          infracost comment github --path /tmp/infracost.json \
+                                   --repo "$GITHUB_REPOSITORY" \
+                                   --github-token "${{ github.token }}" \
+                                   --pull-request "${{ github.event.pull_request.number }}" \
+                                   --behavior update \
+                                   --policy-path policies/infracost-policy.rego
